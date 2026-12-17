@@ -9,7 +9,7 @@ NB.status = {}      -- id -> { state = "active" | "waiting" | "does not fit" | "
 NB.log = {}         -- newest last, at most LOG_MAX entries, this session only
 local LOG_MAX = 50
 
-local defaults = { enabled = true, rules = {} }
+local defaults = { rules = {} }
 
 ---------------------------------------------------------------------------
 -- Rules
@@ -24,7 +24,7 @@ end
 
 function NB:IsOn(rule)
     local db = NagBlockerDB
-    if not db or not db.enabled then return false end
+    if not db then return false end
     local choice = db.rules[rule.id]
     if choice == nil then return rule.tested == true end
     return choice
@@ -180,8 +180,26 @@ appliers.method = function(rule)
             local key = rule.id .. ":" .. table.concat(m.path, ".")
             if fn ~= ours[key] then
                 originals[key] = fn
-                local ret = m.returns
-                local repl = ret == nil and noop or function() return ret end
+                local ret, counts = m.returns, m.counts
+                local repl
+                if counts then
+                    -- Record a hidden notice when the target would have shown one.
+                    repl = function(...)
+                        local ok, yes = true, counts
+                        if type(counts) == "function" then ok, yes = pcall(counts, ...) end
+                        if ok and yes then
+                            local version
+                            for i = 1, select("#", ...) do
+                                local v = select(i, ...)
+                                if type(v) == "string" and v:find("%d") and #v < 40 then version = v break end
+                            end
+                            NB:Record(rule, "update notice" .. (version and (" (" .. version .. ")") or ""))
+                        end
+                        return ret
+                    end
+                else
+                    repl = ret == nil and noop or function() return ret end
+                end
                 ours[key] = repl
                 t[k] = repl
                 -- Also replace copies of the original kept in dispatch tables.
@@ -308,7 +326,10 @@ function NB:StatusLines()
     for _, rule in ipairs(self.rules) do
         local st = self.status[rule.id]
         if st.state ~= "waiting" and st.state ~= "off" then   -- only ticked rules whose addon is loaded
-            out[#out + 1] = ("%s: %s, %d hidden%s"):format(rule.name, st.state, st.hidden,
+            -- Rules that only set the target's "already warned" switch never see a notice, so
+            -- they show no count rather than a misleading 0.
+            local count = rule.uncounted and "" or (", %d hidden"):format(st.hidden)
+            out[#out + 1] = ("%s: %s%s%s"):format(rule.name, st.state, count,
                 st.note and (" (" .. st.note .. ")") or "")
         end
     end

@@ -26,7 +26,7 @@ NUM_CHAT_WINDOWS = 0
 local printed = {}
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) printed[#printed + 1] = m end }
 LibStub = setmetatable({ libs = {} }, { __call = function(self, name) return self.libs[name] end })
-NagBlockerDB = { enabled = true, rules = {} }
+NagBlockerDB = { rules = {} }
 
 local NB = {}
 for _, file in ipairs({ "Core.lua", "Texts.lua", "Rules.lua", "Chat.lua" }) do
@@ -68,8 +68,19 @@ do
     GearQuest = { NoteNewerVersion = function() printedNag = true end }
     loaded.GearQuestForever = true
     NB:Apply(NB.byId.gearquest)
-    GearQuest:NoteNewerVersion("9")
+    GearQuest:NoteNewerVersion("9.9.9")
     expect(NB.status.gearquest.state == "active" and not printedNag, "method rule replaces the function")
+    expect(NB.status.gearquest.hidden == 1 and NB.log[#NB.log].text == "update notice (9.9.9)", "method rule counts the hidden notice")
+
+    -- printer with fixed English text: GatherLite
+    local gl = {}
+    GatherLite = { print = function(self, ...) gl[#gl + 1] = table.concat({ ... }, " ") end }
+    loaded.GatherLite = true
+    NB:Apply(NB.byId.gatherlite)
+    GatherLite:print("A new version of", "GatherLite", "has been detected. Please visit curseforge.com to download the latest version.")
+    GatherLite:print("Node added")
+    expect(#gl == 1 and NB.status.gatherlite.hidden == 1, "gatherlite: notice dropped and counted, other lines kept")
+    expect(NB.byId.spy.uncounted and not NB.byId.gearquest.uncounted and not NB.byId.gatherlite.uncounted, "uncounted marks")
 
     -- method with a dispatch-table copy: Details
     local called = false
@@ -149,11 +160,11 @@ do
     expect(filters[1]({ text = tag .. DBM_CORE_L.OUT_OF_DATE_NAG }) == true, "chattynator: known-bug kept")
     expect(filters[1]({ text = "x", typeInfo = { player = { name = "Tester" } } }) == true, "chattynator: player kept")
     Chattynator = nil
-    -- master switch off at load: nothing applies
-    NagBlockerDB.enabled = false
+    -- a rule switched off is not applied
+    NagBlockerDB.rules.spy = false
     NB:Apply(NB.byId.spy)
-    expect(NB.status.spy.state == "off", "master switch off -> rules off")
-    NagBlockerDB.enabled = true
+    expect(NB.status.spy.state == "off", "rule off -> not applied")
+    NagBlockerDB.rules.spy = true
 end
 loggedIn = false
 DBM_CORE_L, Questie, QuestieLoader = nil, nil, nil

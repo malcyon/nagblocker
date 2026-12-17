@@ -54,16 +54,17 @@ end
 NB:Rule {
     id = "gearquest", name = "GearQuest Forever", addon = "GearQuestForever", tested = true,
     kind = "method",
-    -- Only prints the notice (once per session). GearQuest's table is public as GearQuest.
-    methods = { { path = { "GearQuest", "NoteNewerVersion" } } },
+    -- Called only when a newer version is seen; it only prints the notice. GearQuest's table is
+    -- public as GearQuest.
+    methods = { { path = { "GearQuest", "NoteNewerVersion" }, counts = true } },
 }
 
 NB:Rule {
     id = "gatherlite", name = "GatherLite", addon = "GatherLite", tested = true,
-    kind = "method",
-    -- AceComm calls it by name. Besides printing it decodes the message, logs a debug line and sets
-    -- NewVersionExists (which would also stop GatherLite sending your version, so the flag is not used).
-    methods = { { path = { "GatherLite", "VersionCheck" } } },
+    kind = "printer", printer = { "GatherLite", "print" }, isMethod = true,
+    -- Its version check runs unchanged; only the notice it prints through GatherLite:print is
+    -- dropped. The text is fixed English in GatherLite's code, in every language.
+    texts = literal("A new version of %s has been detected. Please visit curseforge.com to download the latest version."),
 }
 
 NB:Rule {
@@ -122,14 +123,18 @@ NB:Rule {
     id = "details", name = "Details!", addon = "Details", kind = "method",
     -- Details copies the handler into its dispatch table when it loads, so both are replaced.
     methods = { { path = { "Details", "network", "Update_VersionReceived" },
-                  alsoIn = { { "Details", "network", "functions" } } } },
+                  alsoIn = { { "Details", "network", "functions" } },
+                  counts = function(_, _, _, build)
+                      local b = tonumber(build)
+                      return b and Details.build_counter and b > Details.build_counter
+                  end } },
 }
 
 NB:Rule {
     id = "gargul", name = "Gargul", addon = "Gargul", kind = "method",
     -- Prints the notice and fires the optional pop-up. The "too outdated to work with others"
     -- notice is a different function and is left alone.
-    methods = { { path = { "Gargul", "Version", "notifyOfLatestVersion" } } },
+    methods = { { path = { "Gargul", "Version", "notifyOfLatestVersion" }, counts = true } },
 }
 
 NB:Rule {
@@ -158,7 +163,7 @@ NB:Rule {
     id = "versioncheck-lib", name = "VersionCheck-1.0 (in Guild Roster, Recount and others)", kind = "method",
     present = function() return LibStub and LibStub("VersionCheck-1.0", true) ~= nil end,
     -- A shared library: shows an update pop-up for whichever addon bundles it.
-    methods = { { path = { "lib:VersionCheck-1.0", "ShowUpdatePopup" } } },
+    methods = { { path = { "lib:VersionCheck-1.0", "ShowUpdatePopup" }, counts = true } },
 }
 
 NB:Rule {
@@ -273,6 +278,15 @@ local private = {
     { "gse", "GSE", "GSE" },
     { "overlord", "Overlord", "Overlord" },
 }
+for _, rule in ipairs(NB.rules) do
+    if rule.kind == "flag" then rule.uncounted = true end
+    if rule.kind == "method" then
+        local any = false
+        for _, m in ipairs(rule.methods) do if m.counts then any = true end end
+        rule.uncounted = not any
+    end
+end
+
 for _, p in ipairs(private) do
     NB:Rule { id = p[1], name = p[2], addon = p[3], kind = "chat", prefix = ".-", suffix = p[4], texts = texts(p[1]) }
 end

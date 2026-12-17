@@ -80,8 +80,6 @@ local function buildConfig()
     intro:SetPoint("TOPLEFT", 16, y)
     intro:SetText("Hides addons' update notices. Changes take effect after /reload.")
     y = y - intro:GetStringHeight() - 10
-    check("Enabled", function() return NagBlockerDB.enabled end, function(v) NagBlockerDB.enabled = v end)
-    y = y - 6
     local sorted = {}
     for _, rule in ipairs(NB.rules) do sorted[#sorted + 1] = rule end
     table.sort(sorted, function(a, b) return a.name:lower() < b.name:lower() end)
