@@ -48,7 +48,7 @@ Note: the current local Questie edit sets `warnedUpdate = true`, which also hide
 ## How it works for the player
 
 * Install it like any addon. It is on by default for every **tested** target in the "update available" group; rules for untested targets are built and work, but stay off until the player turns them on. It prints nothing in chat, ever, except replies to its own slash command.
-* `/nagblocker` (the addon is named **NagBlocker**; a short alias such as `/nb` is still to be checked for clashes) prints a short report in chat: each target installed, its version, whether its rule is active, and how many lines were hidden this session.
+* `/nagblocker` opens the settings page. `/nagblocker status` prints a short report in chat: each target installed, its version, whether its rule is active, and how many lines were hidden this session.
 * `/nagblocker log` opens the "what was hidden" list: time, target and the hidden text, newest first.
 * A settings page under Options → AddOns has the same report, one alphabetical list of addons with a switch each, and a master switch.
 
@@ -190,7 +190,7 @@ The addon uses only normal addon functions, so it carries no risk to the game ac
 
 * **Shape check:** before applying, the rule resolves its path and checks the type (`expect`). If the path is gone or holds the wrong type, the rule does nothing and is marked "does not fit". The nag may then show; nothing breaks.
 * **Version check:** the addon reads the target's version (`C_AddOns.GetAddOnMetadata(name, "Version")`). A version newer than any in `reviewed` still gets the rule if the shape check passes, but is marked "not reviewed for this version" in the report.
-* **Where problems show:** only in `/nagblocker`, the settings page and the log, never as unprompted chat lines. The report lists, per target: version, rule kind, status (active, not reviewed for this version, does not fit, failed, switched off) and lines hidden this session.
+* **Where problems show:** only in `/nagblocker status`, the settings page and the log, never as unprompted chat lines. The report lists, per target: version, rule kind, status (active, not reviewed for this version, does not fit, failed, switched off) and lines hidden this session.
 
 ### Settings
 

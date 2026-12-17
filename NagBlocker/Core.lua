@@ -313,19 +313,18 @@ SlashCmdList.NAGBLOCKER = function(arg)
             local e = NB.log[i]
             say(("%s %s: %s"):format(e.time, NB.byId[e.id].name, e.text))
         end
-    elseif arg == "options" or arg == "config" then
-        NB:OpenOptions()
-    else
-        say("rules for your loaded addons (/nagblocker log shows hidden lines, /nagblocker options opens settings):")
+    elseif arg == "status" then
         local shown = 0
         for _, rule in ipairs(NB.rules) do
             local st = NB.status[rule.id]
             if st.state ~= "waiting" then
                 shown = shown + 1
-                say(("  %s: %s%s, %d hidden%s"):format(rule.name, st.state, rule.tested and "" or " (untested)",
-                    st.hidden, st.note and (" (" .. st.note .. ")") or ""))
+                say(("%s: %s, %d hidden%s"):format(rule.name, st.state, st.hidden,
+                    st.note and (" (" .. st.note .. ")") or ""))
             end
         end
-        if shown == 0 then say("  none of the addons it knows are loaded.") end
+        if shown == 0 then say("none of the addons it knows are loaded.") end
+    else
+        NB:OpenOptions()
     end
 end
