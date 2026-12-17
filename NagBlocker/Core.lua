@@ -307,7 +307,7 @@ function NB:StatusLines()
     local out = {}
     for _, rule in ipairs(self.rules) do
         local st = self.status[rule.id]
-        if st.state ~= "waiting" then
+        if st.state ~= "waiting" and st.state ~= "off" then   -- only ticked rules whose addon is loaded
             out[#out + 1] = ("%s: %s, %d hidden%s"):format(rule.name, st.state, st.hidden,
                 st.note and (" (" .. st.note .. ")") or "")
         end
@@ -336,7 +336,7 @@ SlashCmdList.NAGBLOCKER = function(arg)
         for _, l in ipairs(lines) do say(l) end
     elseif arg == "status" then
         local lines = NB:StatusLines()
-        if #lines == 0 then say("none of the addons it knows are loaded.") end
+        if #lines == 0 then say("none of the addons ticked in NagBlocker are loaded.") end
         for _, l in ipairs(lines) do say(l) end
     else
         NB:OpenOptions()

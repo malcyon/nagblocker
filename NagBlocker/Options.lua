@@ -1,6 +1,6 @@
--- Settings page: Options -> AddOns -> NagBlocker, with two tabs: Addons (the switches) and Status
--- (the /nagblocker status report and the log). Switches take effect after /reload, because a
--- replaced function cannot always be put back safely while its addon is running.
+-- Settings page: Options -> AddOns -> NagBlocker, with two tabs. Config: the switches (they take
+-- effect after /reload, because a replaced function cannot always be put back safely while its
+-- addon is running). Log: the loaded addons NagBlocker is handling, and what it hid this session.
 local _, NB = ...
 
 local panel = CreateFrame("Frame")
@@ -10,38 +10,58 @@ local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
 title:SetPoint("TOPLEFT", 16, -12)
 title:SetText("NagBlocker")
 
--- A page is a scrolling area under the tabs.
-local function page()
-    local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 0, -72)
+local TOP = -74   -- below the title and the tabs
+
+---------------------------------------------------------------------------
+-- A bordered, scrolling text box
+---------------------------------------------------------------------------
+local function textBox(parent, heading)
+    local box = CreateFrame("Frame", nil, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    if box.SetBackdrop then
+        box:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12,
+            insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+        box:SetBackdropColor(0, 0, 0, 0.5)
+        box:SetBackdropBorderColor(0.6, 0.6, 0.6, 1)
+    end
+    local label = parent:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    label:SetPoint("BOTTOMLEFT", box, "TOPLEFT", 4, 3)
+    label:SetText(heading)
+    local scroll = CreateFrame("ScrollFrame", nil, box, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 8, -8)
     scroll:SetPoint("BOTTOMRIGHT", -28, 8)
     local content = CreateFrame("Frame", nil, scroll)
-    content:SetSize(560, 10)
+    content:SetSize(10, 10)
     scroll:SetScrollChild(content)
-    scroll:Hide()
-    return scroll, content
-end
-
-local addonsPage, addons = page()
-local statusPage, status = page()
-
----------------------------------------------------------------------------
--- Addons tab
----------------------------------------------------------------------------
-local y = -4
-local function text(parent, str)
-    local fs = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-    fs:SetPoint("TOPLEFT", 16, y)
-    fs:SetWidth(540)
+    local fs = content:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    fs:SetPoint("TOPLEFT")
     fs:SetJustifyH("LEFT")
-    fs:SetText(str)
-    y = y - fs:GetStringHeight() - 8
-    return fs
+    fs:SetJustifyV("TOP")
+    box.SetLines = function(_, lines, empty)
+        local w = scroll:GetWidth()
+        if not w or w <= 0 then w = 520 end   -- before the first layout pass
+        content:SetWidth(w)
+        fs:SetWidth(w)
+        fs:SetText(#lines > 0 and table.concat(lines, "\n") or ("|cff999999" .. empty .. "|r"))
+        content:SetHeight(fs:GetStringHeight() + 4)
+    end
+    return box
 end
 
+---------------------------------------------------------------------------
+-- Config tab
+---------------------------------------------------------------------------
+local configPage = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
+configPage:SetPoint("TOPLEFT", 0, TOP)
+configPage:SetPoint("BOTTOMRIGHT", -28, 8)
+local config = CreateFrame("Frame", nil, configPage)
+config:SetSize(560, 10)
+configPage:SetScrollChild(config)
+
+local y = -4
 local checks = {}
 local function check(label, get, set)
-    local cb = CreateFrame("CheckButton", nil, addons, "UICheckButtonTemplate")
+    local cb = CreateFrame("CheckButton", nil, config, "UICheckButtonTemplate")
     cb:SetPoint("TOPLEFT", 12, y)
     local fs = cb.Text or cb:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     if not cb.Text then fs:SetPoint("LEFT", cb, "RIGHT", 2, 0) end
@@ -53,10 +73,13 @@ local function check(label, get, set)
 end
 
 local built = false
-local function buildAddons()
+local function buildConfig()
     if built then return end
     built = true
-    text(addons, "Hides addons' update notices. Changes take effect after /reload.")
+    local intro = config:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    intro:SetPoint("TOPLEFT", 16, y)
+    intro:SetText("Hides addons' update notices. Changes take effect after /reload.")
+    y = y - intro:GetStringHeight() - 10
     check("Enabled", function() return NagBlockerDB.enabled end, function(v) NagBlockerDB.enabled = v end)
     y = y - 6
     local sorted = {}
@@ -65,67 +88,68 @@ local function buildAddons()
     for _, rule in ipairs(sorted) do
         check(rule.name, function() return NB:IsOn(rule) end, function(v) NagBlockerDB.rules[rule.id] = v end)
     end
-    addons:SetHeight(-y + 20)
+    config:SetHeight(-y + 20)
 end
 
 ---------------------------------------------------------------------------
--- Status tab
+-- Log tab: two boxes
 ---------------------------------------------------------------------------
-local statusText = status:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-statusText:SetPoint("TOPLEFT", 16, -4)
-statusText:SetWidth(540)
-statusText:SetJustifyH("LEFT")
-statusText:SetJustifyV("TOP")
+local logPage = CreateFrame("Frame", nil, panel)
+logPage:SetPoint("TOPLEFT", 0, TOP)
+logPage:SetPoint("BOTTOMRIGHT", 0, 8)
 
-local function refreshStatus()
-    local parts = { "|cffffd100Loaded addons|r" }
-    local lines = NB:StatusLines()
-    if #lines == 0 then lines = { "None of the addons it knows are loaded." } end
-    for _, l in ipairs(lines) do parts[#parts + 1] = l end
-    parts[#parts + 1] = " "
-    parts[#parts + 1] = "|cffffd100Hidden this session|r"
-    local log = NB:LogLines()
-    if #log == 0 then log = { "Nothing yet." } end
-    for _, l in ipairs(log) do parts[#parts + 1] = l end
-    statusText:SetText(table.concat(parts, "\n"))
-    status:SetHeight(statusText:GetStringHeight() + 20)
+local loadedBox = textBox(logPage, "Loaded addons")
+loadedBox:SetPoint("TOPLEFT", 12, -18)
+loadedBox:SetPoint("RIGHT", -12, 0)
+loadedBox:SetHeight(150)
+
+local hiddenBox = textBox(logPage, "Hidden this session")
+hiddenBox:SetPoint("TOPLEFT", loadedBox, "BOTTOMLEFT", 0, -26)
+hiddenBox:SetPoint("BOTTOMRIGHT", -12, 4)
+
+local function refreshLog()
+    loadedBox:SetLines(NB:StatusLines(), "None of the addons ticked in NagBlocker are loaded.")
+    hiddenBox:SetLines(NB:LogLines(), "Nothing yet.")
 end
 
 NB.OnRecord = function()
-    if statusPage:IsVisible() then refreshStatus() end
+    if logPage:IsVisible() then refreshLog() end
 end
 
 ---------------------------------------------------------------------------
 -- Tabs
 ---------------------------------------------------------------------------
-local tabs = {}
-local function selectTab(which)
-    for name, t in pairs(tabs) do
-        if name == which then t.button:Disable() t.page:Show() else t.button:Enable() t.page:Hide() end
+local tabs, pages = {}, { configPage, logPage }
+
+local function selectTab(index)
+    for i, tab in ipairs(tabs) do
+        if i == index then PanelTemplates_SelectTab(tab) pages[i]:Show() else PanelTemplates_DeselectTab(tab) pages[i]:Hide() end
     end
-    if which == "Addons" then
-        buildAddons()
+    panel.selectedTab = index
+    if index == 1 then
+        buildConfig()
         for _, cb in ipairs(checks) do cb.refresh() end
     else
-        refreshStatus()
+        refreshLog()
     end
 end
 
-local x = 12
-for _, def in ipairs({ { "Addons", addonsPage }, { "Status", statusPage } }) do
-    local b = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    b:SetSize(100, 24)
-    b:SetPoint("TOPLEFT", x, -40)
-    b:SetText(def[1])
-    b:SetScript("OnClick", function() selectTab(def[1]) end)
-    tabs[def[1]] = { button = b, page = def[2] }
-    x = x + 104
+for i, label in ipairs({ "Config", "Log" }) do
+    -- Forever has the modern top tabs (as Baganator uses); fall back to the older template.
+    local ok, tab = pcall(CreateFrame, "Button", nil, panel, "PanelTopTabButtonTemplate")
+    if not ok then tab = CreateFrame("Button", nil, panel, "TabButtonTemplate") end
+    tab:SetText(label)
+    PanelTemplates_TabResize(tab, 15, nil, 70)
+    if i == 1 then
+        tab:SetPoint("TOPLEFT", 14, -40)
+    else
+        tab:SetPoint("LEFT", tabs[i - 1], "RIGHT", 4, 0)
+    end
+    tab:SetScript("OnClick", function() selectTab(i) end)
+    tabs[i] = tab
 end
 
-panel:SetScript("OnShow", function()
-    if not (addonsPage:IsShown() or statusPage:IsShown()) then selectTab("Addons")
-    elseif statusPage:IsShown() then refreshStatus() end
-end)
+panel:SetScript("OnShow", function() selectTab(panel.selectedTab or 1) end)
 
 local category
 if Settings and Settings.RegisterCanvasLayoutCategory then

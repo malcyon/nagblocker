@@ -17,8 +17,8 @@ It reads each notice's text from the addon's own translations, so it works in ev
 
 ## Commands
 
-- `/nagblocker` opens the settings (also under Options → AddOns → NagBlocker): an Addons tab with a switch per addon (changes take effect after `/reload`) and a Status tab showing what `status` and `log` print.
-- `/nagblocker status` lists the addons it knows that you have loaded, and whether each rule is active.
+- `/nagblocker` opens the settings (also under Options → AddOns → NagBlocker): a Config tab with a switch per addon (changes take effect after `/reload`) and a Log tab with the addons it is handling and what it hid this session.
+- `/nagblocker status` lists the ticked addons you have loaded, and whether each rule is active.
 - `/nagblocker log` shows what it hid this session.
 
 ## Supported addons
