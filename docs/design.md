@@ -30,7 +30,7 @@ Each nag a target can show falls into one of three groups. The addon decides per
 | Group | Examples | Default | Can the player change it? |
 |---|---|---|---|
 | **Update available**: a newer version exists, nothing is broken | GearQuest "A newer version of GearQuest is available"; Questie "You have an outdated version of Questie!"; DBM "Your version of Deadly Boss Mods is out-of-date"; BigWigs "Your BigWigs is old" and "2 releases out of date"; Nova "… is out of date, please update"; Details "Update Available!" | Hidden for **tested** targets; untested targets' rules are off until the player turns them on (see "Tested and untested rules") | Yes, per target |
-| **Known bug in your version**: the target says this specific fight or feature has a bug fixed in a newer version | DBM `UPDATEREMINDER_HOTFIX`, `UPDATEREMINDER_HOTFIX_ALPHA` and `OUT_OF_DATE_NAG` ("this specific fight mod has newer features or bug fixes", shown after a wipe) | Shown | Yes, one switch for the group |
+| **Known bug in your version**: the target says this specific fight or feature has a bug fixed in a newer version | DBM `UPDATEREMINDER_HOTFIX`, `UPDATEREMINDER_HOTFIX_ALPHA` and `OUT_OF_DATE_NAG` ("this specific fight mod has newer features or bug fixes", shown after a wipe) | Shown | **No** in version 1: always shown, and its strings are on every text rule's exclusion list |
 | **Stopped working**: the target turned itself off or cannot talk to other players | DBM force-disable (`UPDATEREMINDER_DISABLE`, `UPDATEREMINDER_DISABLETEST`, `UPDATEREMINDER_MAJORPATCH`); Questie "You have an incompatible QuestieComms message!" and "has an incompatible Questie version, QuestieComms won't work!"; Gargul "Your Gargul is too outdated to work with others" and "The loot master (%s) is outdated, this can cause bids to fail!"; BigWigs `outOfDateContentPopup` (a boss pack needs a newer BigWigs) | Shown | **No.** No rule may match these |
 
 Why: the first group is pure noise for a player who updates on their own schedule. The second tells a raider that a timer may be wrong in the fight they just wiped on, which is worth one line. The third explains why something stopped working; hiding it would leave the player debugging a silent failure.
@@ -50,7 +50,7 @@ Note: the current local Questie edit sets `warnedUpdate = true`, which also hide
 * Install it like any addon. It is on by default for every **tested** target in the "update available" group; rules for untested targets are built and work, but stay off until the player turns them on. It prints nothing in chat, ever, except replies to its own slash command.
 * `/nagblocker` (the addon is named **NagBlocker**; a short alias such as `/nb` is still to be checked for clashes) prints a short report in chat: each target installed, its version, whether its rule is active, and how many lines were hidden this session.
 * `/nagblocker log` opens the "what was hidden" list: time, target and the hidden text, newest first.
-* A settings page under Options → AddOns has the same report, a switch per target, the "known bug" switch and a master switch.
+* A settings page under Options → AddOns has the same report, a switch per target and a master switch.
 
 ## Architecture
 
@@ -61,7 +61,7 @@ In order of preference. A rule uses the first kind that reaches the nag; the glo
 | Kind | What it does | When to use | Example targets |
 |---|---|---|---|
 | `flag` | Sets a field the target itself checks before printing, in memory only | The target already has a "warned this session" field that is not saved | Spy `Spy.UpgradeMessageSent = true` |
-| `method` | Replaces a function on the target's table with one that does nothing (or returns a fixed value) | The function's whole job is the nag, and the target looks it up by name each time | GearQuest `GQ:NoteNewerVersion`, Gargul `Gargul.Version:notifyOfLatestVersion`, Nova Instance Tracker `NIT:versionCheck`, OmniBar `OmniBar:ReceiveVersion`, GatherLite `GatherLite:VersionCheck`, AtlasLoot `AtlasLoot.IsAddonUpdateAviable` (returns `false`) |
+| `method` | Replaces a function on the target's table with one that does nothing (or returns a fixed value) | The function's whole job is the nag, and the target looks it up by name each time | GearQuest `GearQuest:NoteNewerVersion`, Gargul `Gargul.Version:notifyOfLatestVersion`, Nova Instance Tracker `NIT:versionCheck`, OmniBar `OmniBar:ReceiveVersion`, GatherLite `GatherLite:VersionCheck`, AtlasLoot `AtlasLoot.IsAddonUpdateAviable` (returns `false`) |
 | `tableEntry` | Like `method`, and also replaces every entry of a named table whose value **is** the original function | The target copied the function into a dispatch table when it loaded, so replacing the named function alone does nothing | Details `Details.network.Update_VersionReceived`, copied into `Details.network.functions` |
 | `printerWrap` | Wraps the target's own print function and drops only calls whose text matches the nag | The nag code is private, but the function it prints with is reachable and looked up each call | Questie `Questie:Print`, Cell `Cell.funcs.Print`, Forever Dungeon Journal `ForeverDungeonJournal_NS.ChatLine` |
 | `chatPattern` | The global chat-window filter (below) drops matching lines | Nothing else reaches the nag | DBM, BigWigs, Nova World Buffs |
@@ -106,14 +106,41 @@ Match against the target's own translated strings, read at run time, so every la
 |---|---|
 | DBM | Global table `DBM_CORE_L` (`UPDATEREMINDER_HEADER`, `UPDATEREMINDER_HEADER_SUBMODULE`) |
 | BigWigs | `BigWigsAPI:GetLocale("BigWigs")` (`getNewRelease`, `warnTwoReleases`, `warnSeveralReleases`) |
-| Questie | `QuestieLoader:ImportModule("l10n")`, called with the English key, returns the player's language |
+| Questie | `QuestieLoader:ImportModule("l10n")`, called with the English key, returns the player's language, but only after Questie's `l10n.InitializeUILocale()`, which runs after `ADDON_LOADED` (`QuestieInit.lua` line 175); before that it returns English |
 | Nova World Buffs, Nova Instance Tracker | AceLocale: `LibStub("AceLocale-3.0"):GetLocale("NovaWorldBuffs", true)` (or `"NovaInstanceTracker"`), key `versionOutOfDate` |
 | Cell | `Cell.L` |
 | Forever Dungeon Journal | Its namespace's locale function, key `UPDATE_AVAILABLE` |
 
 Read AceLocale tables with `rawget`: a missing key otherwise makes AceLocale print its own "missing entry" warning. A rule may also list literal phrases as a fallback, written by us, short, English only.
 
-Turning a format string into a match: strip colour codes (`|cAARRGGBB`, `|r`), textures (`|T…|t`) and hyperlinks from both sides; escape Lua's special characters; replace `%s` and `%d` with "anything"; for strings with a line break (DBM's header), match each line separately, because DBM prints the two lines as two messages after a version check and as one message when you open its options or a boss module loads.
+Turning a format string into a match: strip colour codes (`|cAARRGGBB`, `|r`), textures (`|T…|t`) and hyperlinks from both sides; escape Lua's special characters; replace `%s` and `%d` (and numbered forms such as `%1$s`, which some translations use to reorder words) with "anything"; for strings with a line break (DBM's header), match each line separately, because DBM prints the two lines as two messages after a version check and as one message when you open its options or a boss module loads.
+
+**Whole messages only.** A pattern is anchored at both ends (`^…$`) and matched against the whole line, after removing the target's own prefix (such as `<DBM>` or `Questie:`). Never match a fragment: translations reuse sentences across messages (see DBM's German strings above).
+
+**Exclusion list first.** Each text rule also lists the target's "known bug" and "stopped working" strings, built the same way from the same tables. A line that matches an exclusion is always shown, even if it also matches a nag pattern.
+
+**When patterns are built:** lazily, at `PLAYER_LOGIN` and again the first time a rule is tested after that, never at `ADDON_LOADED`, because some targets choose their language later (Questie). A pattern built from a string that is missing or not text is dropped, and the rule is marked "does not fit".
+
+### Languages
+
+Most rules do not depend on language at all:
+
+| Rule kind | Works in every language? | Why |
+|---|---|---|
+| `flag`, `method`, `tableEntry` | Yes | They change the target's code, not text |
+| `printerWrap`, `chatPattern` | Yes, if built as above | They match text, so they read it from the target's own translations at run time |
+
+Where language can still break a text rule, and what prevents it:
+
+| Risk | Example | Prevention |
+|---|---|---|
+| Reading the text before the target picks its language | Questie returns English until after `ADDON_LOADED` | Build patterns at `PLAYER_LOGIN` or later |
+| Two messages sharing a sentence in one language | DBM in German: the "out of date" header is the start of the "known bug" warning | Whole-message matching and the exclusion list |
+| Word order changed by a translation | Numbered placeholders such as `%2$s` | Treat every placeholder form as "anything" |
+| Text the target never translates | GatherLite and GearQuest print some lines in English in every language | Nothing needed: the target prints the same text it holds, so the pattern still matches |
+| A language the target has no translation for | AceLocale falls back to English | Nothing needed, for the same reason |
+
+**Checking every language without a game client in that language:** for each text rule, read every translation file the target ships (as data, with a Lua table reader, never running the file), build the patterns and the exclusion list as the addon would, and check, for each language, that every nag string matches its pattern and that no exclusion string does. This finds collisions like DBM's German case before release. In game, the player tests in English only.
 
 ### Load timing
 
@@ -133,14 +160,15 @@ Used only for targets with no reachable code: today DBM, BigWigs and Nova World 
 
 **What a wrapper does:** if no chat rule is active, call the original at once. Otherwise:
 
+0. If the first argument is not a plain string, call the original at once. The whole test runs inside `pcall`; on any error, call the original with the same arguments. One bad line must never break chat for every addon.
 1. Skip any line with a player link (`|Hplayer:` or `|HBNplayer:`), so real players' chat is never hidden.
 2. Cheap test first: plain `string.find` for each active rule's tag (for example "DBM").
 3. Only on a tag hit, strip colour codes and test the rule's patterns.
 4. On a match, record the line in the log and return without calling the original. Otherwise call the original with exactly the same arguments.
 
-Chat windows show a few lines a second at most, and almost every line fails at step 2, so the cost is negligible.
+Most lines fail at step 2, so the cost is small. It is not "a few lines a second": a window showing the combat log receives many, and every DBM line contains "DBM" and reaches step 3. Measure it with the combat log open in a raid before release.
 
-**Chat replacement addons:** addons that redraw chat themselves (Chattynator, and others) may read lines through their own hook on `AddMessage`. If their hook is added after ours and runs regardless, the line still appears in their window. Plan: at `PLAYER_LOGIN`, if a window's `AddMessage` is no longer our wrapper, wrap again so ours is outermost. Whether that is enough for each chat addon must be checked against its source (read as data) and tested; see open questions.
+**Chat replacement addons:** addons that redraw chat themselves (Chattynator, and others) may read lines through their own hook on `AddMessage`. If their hook is added after ours and runs regardless, the line still appears in their window. Plan: at `PLAYER_ENTERING_WORLD` (Chattynator retires the standard windows after entering the world, which is after `PLAYER_LOGIN`) and on each chat addon's `ADDON_LOADED`, if a window's `AddMessage` is no longer our wrapper, wrap again so ours is outermost; also wrap any message frame the chat addon prints into, if it is reachable. Whether that is enough for each chat addon must be checked against its source (read as data) and tested; see open questions.
 
 **Only when needed:** the wrappers are installed only if at least one `chatPattern` rule is switched on and its target is installed. If the player uses no such target, no Blizzard frame is touched.
 
@@ -151,7 +179,7 @@ The addon uses only normal addon functions, so it carries no risk to the game ac
 | Concern | Rule |
 |---|---|
 | Taint from replacing functions in other addons | Other addons' code is already non-Blizzard code, so replacing their functions adds no taint to anything protected |
-| Taint from the chat-window wrapper | Replacing `AddMessage` on Blizzard chat windows is common practice for chat addons, and chat windows are not protected. Keep the wrapper minimal, never call protected functions from it, install it only when needed (above), and offer a switch to turn the chat filter off entirely |
+| Taint from the chat-window wrapper | Replacing `AddMessage` on Blizzard chat windows does taint every call through it; that is harmless because chat windows are not protected, and it is common practice for chat addons. Keep the wrapper minimal, never call protected functions from it, install it only when needed (above), and offer a switch to turn the chat filter off entirely |
 | Secure frames | Never touch secure or protected frames: action buttons, unit frames, nameplates, the `SecureHandler` templates |
 | Pop-ups | Never hook `StaticPopup_Show`, never hide `StaticPopup1`–`4` (Blizzard uses them for confirmations such as binding an item). If a future target shows its nag through its own `StaticPopupDialogs` entry, quiet the code that calls it (`method`), not the pop-up |
 | Combat | Applying rules is plain table changes, allowed in combat, so no rule waits for combat to end; nothing calls a protected function |
@@ -172,7 +200,6 @@ Saved in the addon's own saved variables, per account.
 |---|---|
 | Master switch | On |
 | One switch per target | On for every tested "update available" rule; off for untested ones |
-| Hide "known bug in your version" lines | Off (shown) |
 | Use the chat-window filter | On (turning it off leaves DBM, BigWigs and Nova World Buffs nags showing) |
 | Keep the log between sessions | Off; the log holds the last 50 lines in memory |
 
@@ -182,11 +209,11 @@ From a survey of 63 popular Classic addons (Wowhead's Classic addon guides, late
 
 | Target | Version read | Forever release | Kind | Reaches | Notes |
 |---|---|---|---|---|---|
-| GearQuest Forever | 1.4.8 (installed) | Yes | `method` | `GQ:NoteNewerVersion` | Function only prints once per session. Alternative `flag`: `GQ.versionWarned = true` (not saved) |
-| GatherLite | 8.5.4 (installed) | Yes | `method` | `GatherLite:VersionCheck` | Called by name through AceComm, so replacement works. The function only prints and sets `GatherLite.NewVersionExists`; do **not** use that flag instead, because `SendVersionCheck` stops sending your version once it is true |
-| Questie | 12.20.0 (installed) | Yes | `printerWrap` | `Questie:Print`; text from Questie's `l10n` | The check is private (file-local `suggestUpdate` in `QuestieComms.lua`). Must not match the incompatible-version lines |
+| GearQuest Forever | 1.4.8 (installed) | Yes | `method` | `GearQuest:NoteNewerVersion` (inside GearQuest's code the table is the private name `GQ`; other addons see it as the global `GearQuest`, `Core.lua` line 11) | Function only prints once per session. Alternative `flag`: `GearQuest.versionWarned = true` (not saved) |
+| GatherLite | 8.5.4 (installed) | Yes | `method` | `GatherLite:VersionCheck` | Called by name through AceComm, so replacement works. Besides printing, the function decodes the message, writes a debug line and sets `GatherLite.NewVersionExists`; none of that is needed; do **not** use that flag instead, because `SendVersionCheck` stops sending your version once it is true |
+| Questie | 12.20.0 (installed) | Yes | `printerWrap` | `Questie:Print`; text from Questie's `l10n` | The check is private (file-local `suggestUpdate` in `QuestieComms.lua`). It prints four lines (`QuestieComms.lua` lines 700–705): "A Major patch for Questie exists!" with "Please update as soon as possible!", or "You have an outdated version of Questie!" with "Please consider updating!". Match each as a whole sentence. `Questie.Error` also prints through `Questie:Print`, so a shared fragment such as "Please update" would hide the incompatible-version error (line 722); never match fragments. Build the patterns after Questie sets its language (see "Languages") |
 | Forever Dungeon Journal | 3.0.9 (installed) | Yes | `printerWrap` | `ForeverDungeonJournal_NS.ChatLine`; text `UPDATE_AVAILABLE` | `Notify` is file-local, but the namespace is global and `ChatLine` is looked up each call. Also prints at login from its saved "newest seen" version |
-| Deadly Boss Mods | 12.1.30 (installed) | Yes | `chatPattern` | `DBM_CORE_L.UPDATEREMINDER_HEADER` and `_SUBMODULE` | Private `HandleVersion` in `DBM-Core/modules/AddonComms.lua`, printing through a captured local `AddMsg`. Repeats the header whenever its options open or a boss module loads. Never match the force-disable strings |
+| Deadly Boss Mods | 12.1.30 (installed) | Yes | `chatPattern` | `DBM_CORE_L.UPDATEREMINDER_HEADER` and `_SUBMODULE` | Private `HandleVersion` in `DBM-Core/modules/AddonComms.lua`, printing through a captured local `AddMsg`. Repeats the header whenever its options open or a boss module loads. Match whole lines after DBM's `<DBM>` prefix, and check the exclusion list first: in German, the header's first sentence is also the start of `OUT_OF_DATE_NAG` (the after-wipe "known bug" warning), so a partial match would hide it |
 | Details! | 2026-12-10 build 15472 | Yes | `tableEntry` | `Details.network.Update_VersionReceived` and its copy in `Details.network.functions` (key `"CV"`; find by identity, not key) | Shows both a chat line and an "Update Available!" bar in the Details window; the rule removes both. Details' own "no alerts" option silences other alerts too and is a saved setting, so the addon does not use it |
 | Gargul | 8.1.6 | Yes | `method` | `Gargul.Version:notifyOfLatestVersion` | `_G.Gargul` is public by design. Leave `notBackwardsCompatibleNotice` alone ("stopped working") |
 | Nova Instance Tracker | 2.38 | Yes | `method` | `NIT:versionCheck` (global AceAddon `NIT`) | Also sets `NIT.latestRemoteVersion`, which nothing else reads |
@@ -225,7 +252,7 @@ Not nags (found by the scan, left alone): import warnings that a string came fro
 
 ### Tested and untested rules
 
-The player can test only the addons installed on this machine, so only their rules are on by default. Every other rule is written, reviewed against the target's code and works, but ships switched off; a user who has that target turns it on in the settings page. The CurseForge description lists which rules are untested, and invites users to report back so a rule can be marked tested and switched on by default in a later release.
+Version 1 covers every target found in the surveys, not only the installed ones. A rule is written only after its target's function has been read in full; the survey tables are candidates until then, and a candidate whose function turns out to do other needed work, or whose nag is really "stopped working", gets no rule. The player can test only the addons installed on this machine, so only their rules are on by default. Every other rule is written and reviewed against the target's code, but ships switched off; a user who has that target turns it on in the settings page. The CurseForge description lists which rules are untested, and invites users to report back so a rule can be marked tested and switched on by default in a later release.
 
 | Target | Tested (installed here) | Default |
 |---|---|---|
@@ -239,6 +266,8 @@ The player can test only the addons installed on this machine, so only their rul
 A rule becomes tested when the player installs the target and the checks in "Testing" pass; then `tested = true` and the CurseForge list are updated together. The `/nagblocker` report and settings page mark untested rules, so a user knows which ones they are trying.
 
 ### Differences from the first survey notes
+
+* **GearQuest:** the table other addons can reach is `GearQuest`, not `GQ` (a private name inside its own files); found in review.
 
 * **Questie, Cell and Forever Dungeon Journal** were listed as needing the chat filter; each prints through a function that is reachable (`printerWrap`), which is safer.
 * **DBM:** blanking its translated strings does not work. DBM runs `L.UPDATEREMINDER_HEADER:match("\n(.*)"):format(...)`; with a blank string `match` returns nothing and DBM's version handler stops with a Lua error. The addon reads translation tables only to build match patterns and never writes to them.
@@ -264,7 +293,7 @@ After any change, the player tests in game before anything else is done with it.
 
 Version checks need another player with a newer copy, which cannot be arranged on demand. So tests come in two parts, run from a **separate test addon** (`NagBlocker_Test`, kept in the repository, never shipped or uploaded):
 
-1. **Trigger tests, for reachable targets:** call the target's own handler with a made-up higher version, once with the rule on (expect silence and one log entry) and once with it off (expect the nag, proving the test reaches it). Examples: `Gargul.Version:checkIfNewerRelease("99.0.0")`; `NIT:versionCheck(9999)`; `GQ:OnVersionMessage("99.0.0", "Someone")`; `Details.network.functions["CV"]("Someone", "Realm", nil, 999999)` (the rule replaces this entry too). With the rule off, some targets record "warned at" times in their own saves, exactly as a real nag would.
+1. **Trigger tests, for reachable targets:** call the target's own handler with a made-up higher version, once with the rule on (expect silence and one log entry) and once with it off (expect the nag, proving the test reaches it). Examples: `Gargul.Version:checkIfNewerRelease("99.0.0")`; `NIT:versionCheck(9999)`; `GearQuest:OnVersionMessage("99.0.0", "Someone")`; `Details.network.functions["CV"]("Someone", "Realm", nil, 999999)` (the rule replaces this entry too). With the rule off, some targets record "warned at" times in their own saves, exactly as a real nag would.
 2. **Pattern tests, for `printerWrap` and `chatPattern`:** build the nag line from the target's own translated string, as the target would (for DBM, both the two-line and one-message forms), and send it to the target's print function or to `DEFAULT_CHAT_FRAME:AddMessage` and to a second chat window. Expect it hidden. Then send each "stopped working" and "known bug" string the same way and expect it shown, and a guild-style line with a player link containing the same words and expect it shown.
 3. **Never** send fake version numbers over addon messages, on any channel: other players' addons would believe they are out of date.
 4. **Status checks:** load with a target missing, with a target's function renamed (simulated in the test addon by removing it before our rule runs) and confirm "does not fit" in the report and no Lua error; `/reload` and confirm rules re-apply; open DBM's options and load a boss module to confirm repeated headers stay hidden.
@@ -296,5 +325,4 @@ The survey used two temporary scripts kept outside this repository: one download
 |---|---|
 | Does `setprinthandler` (the game function behind `print()`) exist in the Forever client? It would catch every `print()` nag without wrapping chat windows | Test in game with `/dump setprinthandler`; it still would not catch DBM or other direct `AddMessage` calls |
 | How do Chattynator and similar chat addons capture lines, and does wrapping again at login keep ours outermost? | Read their source as data; test with one installed |
-| Should the "known bug" group be shown by default? | Player's choice; default shown as above |
 | BigWigs' pop-up and raid warning at 3+ releases behind | Accept as is, or ask BigWigs for an option |
