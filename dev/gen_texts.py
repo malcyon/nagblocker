@@ -1,8 +1,8 @@
-"""Build NagBlocker/Texts.lua: nag sentences in every language, for targets whose translations are private.
+"""Build Texts.lua: nag sentences in every language, for targets whose translations are private.
 
 Some targets keep their translation table where other addons cannot reach it, so NagBlocker cannot
 read the text in game. This reads the target's translation files as text (never runs them), finds
-the nag string in each language, and writes NagBlocker/Texts.lua.
+the nag string in each language, and writes Texts.lua.
 
 Usage: python3 -I dev/gen_texts.py ADDONS_ROOT...
   Each ADDONS_ROOT is searched for the target folders below, directly or one level down
@@ -77,7 +77,7 @@ def main():
         out.append("  },")
         print(f"{rid}: {len(found)} versions", file=sys.stderr)
     out.append("}")
-    dest = Path(__file__).resolve().parent.parent / "NagBlocker" / "Texts.lua"
+    dest = Path(__file__).resolve().parent.parent / "Texts.lua"
     dest.write_text("\n".join(out) + "\n")
 
 

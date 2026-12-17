@@ -299,8 +299,8 @@ Version checks need another player with a newer copy, which cannot be arranged o
 
 ## Distribution and licence
 
-* The addon folder `NagBlocker/` at the top of this repository, TOC `## Interface: 16001`, its own saved variables, no libraries required (plain Lua; the Ace and AceLocale lookups use `LibStub` only if present).
-* Release on CurseForge under a permissive licence (MIT) for our own code. It copies no code from targets. Rules hold only names of functions and fields; nag text is read from the targets' own translation tables at run time, and the few fallback phrases are our own short wording. A target's licence would matter only if code were copied, which it is not.
+* The addon's files at the top of this repository (packaged as the `NagBlocker` folder), TOC `## Interface: 16001`, its own saved variables, no libraries required (plain Lua; the Ace and AceLocale lookups use `LibStub` only if present).
+* Release on CurseForge under GPLv3, like Attack Table and Dvorak Forever. It copies no code from targets. Rules hold only names of functions and fields; nag text is read from the targets' own translation tables at run time, and the few fallback phrases are our own short wording. A target's licence would matter only if code were copied, which it is not.
 * The CurseForge description says plainly what it hides and that it never hides "stopped working" messages, and suggests players still update regularly. It lists the tested targets (on by default) and the untested ones (off by default, turned on in the settings page), and asks users to report whether an untested rule works.
 * Worth trying in parallel: ask target authors for an option to turn off their update notices; a rule can be retired once a target has one.
 * Once it works, the author's own local edits to GearQuest Forever, GatherLite and Questie are removed in favour of the addon.

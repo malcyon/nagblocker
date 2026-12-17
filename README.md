@@ -1,5 +1,7 @@
 # NagBlocker
 
+<p align="center"><img src="media/logo.png" alt="NagBlocker logo" width="200"></p>
+
 A World of Warcraft addon for **WoW Forever** that hides other addons' "a newer version is available, please update" messages.
 
 It never hides messages saying an addon has **stopped working**, such as Deadly Boss Mods turning itself off or Questie's "incompatible version" error. It also leaves Deadly Boss Mods' "this fight has known bugs in your version" warning alone. Please still update your addons regularly.
@@ -47,7 +49,11 @@ With Chattynator, NagBlocker uses Chattynator's own filter interface and leaves 
 
 ## For developers
 
-- `dev/gen_texts.py` rebuilds `NagBlocker/Texts.lua` (notice texts of addons whose translations are private) from the target addons' translation files, read as data.
+- `dev/gen_texts.py` rebuilds `Texts.lua` (notice texts of addons whose translations are private) from the target addons' translation files, read as data.
 - `dev/export_fixtures.py` exports every message the target addons can print, in every language; `tests/run.lua` (Lua 5.1) then checks that NagBlocker hides each notice and none of the other messages: `lua5.1 tests/run.lua fixtures.lua`.
 
 - `docs/design.md` is the design.
+
+## License
+
+GPLv3. See `LICENSE`.

@@ -4,7 +4,7 @@
 -- and each language: every nag must be hidden, and none of the target's other messages may be.
 
 local fixturesPath = assert(arg[1], "usage: lua5.1 tests/run.lua FIXTURES.lua")
-local root = (arg[0]:match("^(.*)/tests/run%.lua$") or ".") .. "/NagBlocker/"
+local root = (arg[0]:match("^(.*)/tests/run%.lua$") or ".") .. "/"
 
 ---------------------------------------------------------------------------
 -- Stand-ins for the game

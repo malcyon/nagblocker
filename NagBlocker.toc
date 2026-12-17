@@ -1,7 +1,8 @@
 ## Interface: 16001
 ## Title: NagBlocker
 ## Notes: Hides other addons' "a newer version is available" messages. Never hides messages saying an addon has stopped working.
-## Version: 0.1.0
+## Version: @project-version@
+## X-Curse-Project-ID: 1881124
 ## SavedVariables: NagBlockerDB
 ## IconTexture: Interface\Icons\Spell_Holy_Silence
 
