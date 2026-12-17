@@ -10,3 +10,4 @@ Texts.lua
 Rules.lua
 Chat.lua
 Options.lua
+SelfTest.lua

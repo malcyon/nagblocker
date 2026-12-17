@@ -357,6 +357,8 @@ SlashCmdList.NAGBLOCKER = function(arg)
         local lines = NB:LogLines()
         if #lines == 0 then say("nothing hidden this session.") end
         for _, l in ipairs(lines) do say(l) end
+    elseif arg == "test" then
+        NB:SelfTest()
     elseif arg == "status" then
         local lines = NB:StatusLines()
         if #lines == 0 then say("none of the addons ticked in NagBlocker are loaded.") end

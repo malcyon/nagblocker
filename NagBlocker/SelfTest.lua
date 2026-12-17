@@ -1,8 +1,7 @@
--- NagBlocker_Test: in-game checks for the tested rules. Never shipped or uploaded.
--- /nbtest calls each installed target's own nag code with a made-up newer version, locally, and
--- reports whether the nag reached a chat window. It never sends addon messages to anyone.
--- Run once with NagBlocker on (expect hidden) and once with a rule off (expect shown).
-
+-- /nagblocker test: calls each installed tested addon's own update-notice code with a made-up newer
+-- version, locally, and reports whether the notice reached a chat window. Never sends anything to
+-- other players. Run with a rule ticked (expect hidden) or unticked (expect shown).
+local _, NB = ...
 local function chatLines()
     local n = 0
     for i = 1, NUM_CHAT_WINDOWS or 10 do
@@ -12,7 +11,7 @@ local function chatLines()
     return n
 end
 
-local function out(msg) DEFAULT_CHAT_FRAME:AddMessage("|cffffcc00NagBlocker test|r " .. msg) end
+local function out(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff88ccffNagBlocker test|r " .. msg) end
 
 local cases = {
     { rule = "gearquest", what = "GearQuest newer-version notice", expect = "hidden",
@@ -60,13 +59,11 @@ local cases = {
       present = function() return DBM_CORE_L end },
 }
 
-SLASH_NAGBLOCKERTEST1 = "/nbtest"
-SlashCmdList.NAGBLOCKERTEST = function()
-    if not NagBlocker then out("NagBlocker is not loaded.") return end
+function NB:SelfTest()
     local pass, failed, skipped = 0, 0, 0
     for _, c in ipairs(cases) do
         local ok, present = pcall(c.present)
-        local on = NagBlocker:IsOn(NagBlocker.byId[c.rule])
+        local on = NB:IsOn(NB.byId[c.rule])
         if not (ok and present) then
             skipped = skipped + 1
             out(("skipped (addon not loaded): %s"):format(c.what))
@@ -82,5 +79,5 @@ SlashCmdList.NAGBLOCKERTEST = function()
                 expect, on and "" or ", rule off", ran and "" or (" error: " .. tostring(err))))
         end
     end
-    out(("%d passed, %d failed, %d skipped. /nagblocker log lists what was hidden."):format(pass, failed, skipped))
+    out(("%d passed, %d failed, %d skipped. The Log tab in /nagblocker lists what was hidden."):format(pass, failed, skipped))
 end

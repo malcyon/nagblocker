@@ -20,6 +20,7 @@ It reads each notice's text from the addon's own translations, so it works in ev
 - `/nagblocker` opens the settings (also under Options → AddOns → NagBlocker): a Config tab with a switch per addon (changes take effect after `/reload`) and a Log tab with the addons it is handling and what it hid this session.
 - `/nagblocker status` lists the ticked addons you have loaded, and whether each rule is active.
 - `/nagblocker log` shows what it hid this session.
+- `/nagblocker test` checks the tested addons: it runs each one's own update-notice code with a made-up newer version, on your computer only, and reports whether the notice was hidden.
 
 ## Supported addons
 
@@ -48,5 +49,5 @@ With Chattynator, NagBlocker uses Chattynator's own filter interface and leaves 
 
 - `dev/gen_texts.py` rebuilds `NagBlocker/Texts.lua` (notice texts of addons whose translations are private) from the target addons' translation files, read as data.
 - `dev/export_fixtures.py` exports every message the target addons can print, in every language; `tests/run.lua` (Lua 5.1) then checks that NagBlocker hides each notice and none of the other messages: `lua5.1 tests/run.lua fixtures.lua`.
-- `tests/NagBlocker_Test/` is an in-game test addon (`/nbtest`), never released. It calls the installed addons' own notice code locally with a made-up newer version.
+
 - `docs/design.md` is the design.
