@@ -4,6 +4,12 @@ This addon blocks annoying messages like, "You have an outdated version of my ad
 
 Every single time we log in, we are enduring automated harassment from addon authors about updates. Who do they think they are? Play the game in peace, and enjoy no one pestering you about what they want you to do.
 
+## Screenshots
+
+<img src="https://raw.githubusercontent.com/malcyon/nagblocker/main/media/nagblocker1.png">
+
+<img src="https://raw.githubusercontent.com/malcyon/nagblocker/main/media/nagblocker2.png">
+
 ## Config
 
 Nagblocker supports filtering for 40 addons. By default, however, it only has the below four enabled. That is because those are the addons I personally use.
