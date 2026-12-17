@@ -1,6 +1,6 @@
 # NagBlocker design
 
-Status: planned, not built (saved 2026-12-16). Nothing here is implemented yet. The addon is named **NagBlocker**.
+Status: version 0.1.0 built (2026-12-16), not yet tested in game. The addon is named **NagBlocker**. "As built" at the end lists where the build differs from this design.
 
 ## Goal
 
@@ -326,3 +326,15 @@ The survey used two temporary scripts kept outside this repository: one download
 | Does `setprinthandler` (the game function behind `print()`) exist in the Forever client? It would catch every `print()` nag without wrapping chat windows | Test in game with `/dump setprinthandler`; it still would not catch DBM or other direct `AddMessage` calls |
 | How do Chattynator and similar chat addons capture lines, and does wrapping again at login keep ours outermost? | Read their source as data; test with one installed |
 | BigWigs' pop-up and raid warning at 3+ releases behind | Accept as is, or ask BigWigs for an option |
+
+## As built (version 0.1.0)
+
+Where the build differs from or adds to the design above:
+
+* **Private translations: every language at once.** For targets whose translations other addons cannot read, `dev/gen_texts.py` collects every translation of the nag from the target's files, and the rule matches any of them, whatever language the game runs in. Matching another language's version of the same nag hides nothing else, and it avoids guessing which language block a line belongs to, which failed for some layouts (Overlord marks its blocks with its own helper functions).
+* **Language test, offline.** `dev/export_fixtures.py` exports about 250,000 messages: every string each text-rule target defines, in every language it ships. `tests/run.lua` loads NagBlocker's own files under Lua 5.1 with stand-ins for the game, and checks for each rule and language that every nag is hidden and no other message is. It also checks the engine (function and table-entry replacement, flags, printer wrapping, the chat filter's player-link, non-text and error paths, re-wrapping). A deliberately loosened DBM rule fails it on the German, English, French and Russian collisions, so the test catches the problem the review found.
+* **Flags preferred where they exist.** Several targets keep an in-memory "already warned" field: Spy, DandersFrames (`VersionCheck.hasNagged`), Guild Roster Manager (`GRM_G.VersionChecked`), Hunter's Field Guide (`updateNoticed`), RestedXP Guides (`comms.state.updateFound`). Setting it is language-independent and leaves the target's version sending alone.
+* **Chattynator.** It learns which addon printed a line from the call stack of its post-hook on `DEFAULT_CHAT_FRAME:AddMessage`; a wrapper outside that hook would make every addon line look as if NagBlocker printed it. With Chattynator loaded, NagBlocker adds a filter to each of its windows and tabs through `Chattynator.API.AddFilter` and does not wrap chat windows.
+* **Settings apply after `/reload`.** A replaced function cannot always be put back safely while its addon runs, so switches take effect on the next load.
+* **Excluded after reading the code:** Olympus (its "new version" message says Olympus is off until you accept it, a "stopped working" message), Decursive (mixes new-version and expired-test-version notices), RCLootCouncil (an outdated version can break voting), Polestar (a party member's guides may differ), ForeverForge (its chat notice is off by default), All The Things (not yet reviewed), HandyNotes Map Notes (its version check is not loaded in Forever), and the Mount Route Planner reply to `/mrp update` (the player asked for it).
+* **In-game test addon:** `tests/NagBlocker_Test/`, `/nbtest`, for the five tested targets, including "must stay visible" cases (Questie's incompatible-version error, DBM's known-bug warning, a player's line quoting a nag).

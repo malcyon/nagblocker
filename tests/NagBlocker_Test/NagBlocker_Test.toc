@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: NagBlocker Test
+## Notes: In-game checks for NagBlocker's tested rules (/nbtest). For development only; never released.
+## Dependencies: NagBlocker
+## OptionalDeps: GearQuestForever, GatherLite, Questie, ForeverDungeonJournal, DBM-Core
+
+NagBlocker_Test.lua
