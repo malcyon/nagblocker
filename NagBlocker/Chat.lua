@@ -33,7 +33,7 @@ local function wrap(frame)
     local original = frame.AddMessage
     local wrapper
     wrapper = function(self, msg, ...)
-        if enabled and NagBlockerDB and NagBlockerDB.chatFilter and type(msg) == "string"
+        if enabled and type(msg) == "string"
             and not (issecretvalue and issecretvalue(msg)) then
             local ok, rule, line = pcall(nagRule, msg)
             if ok and rule then
@@ -59,7 +59,7 @@ end
 
 local seen = {}   -- Chattynator re-runs filters when it redraws; record each hidden line once
 local function chattynatorFilter(data)
-    if not (enabled and NagBlockerDB and NagBlockerDB.chatFilter) then return true end
+    if not enabled then return true end
     local text = data and data.text
     if type(text) ~= "string" or (issecretvalue and issecretvalue(text)) then return true end
     if data.typeInfo and data.typeInfo.player then return true end   -- a player talking
@@ -94,7 +94,7 @@ local function wrapAll()
 end
 
 function NB:EnableChatFilter()
-    if enabled or not (NagBlockerDB and NagBlockerDB.chatFilter) then return end
+    if enabled then return end
     enabled = true
     wrapAll()
     -- Temporary whisper windows are created later.

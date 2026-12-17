@@ -50,7 +50,7 @@ Note: the current local Questie edit sets `warnedUpdate = true`, which also hide
 * Install it like any addon. It is on by default for every **tested** target in the "update available" group; rules for untested targets are built and work, but stay off until the player turns them on. It prints nothing in chat, ever, except replies to its own slash command.
 * `/nagblocker` (the addon is named **NagBlocker**; a short alias such as `/nb` is still to be checked for clashes) prints a short report in chat: each target installed, its version, whether its rule is active, and how many lines were hidden this session.
 * `/nagblocker log` opens the "what was hidden" list: time, target and the hidden text, newest first.
-* A settings page under Options → AddOns has the same report, a switch per target and a master switch.
+* A settings page under Options → AddOns has the same report, one alphabetical list of addons with a switch each, and a master switch.
 
 ## Architecture
 
@@ -179,7 +179,7 @@ The addon uses only normal addon functions, so it carries no risk to the game ac
 | Concern | Rule |
 |---|---|
 | Taint from replacing functions in other addons | Other addons' code is already non-Blizzard code, so replacing their functions adds no taint to anything protected |
-| Taint from the chat-window wrapper | Replacing `AddMessage` on Blizzard chat windows does taint every call through it; that is harmless because chat windows are not protected, and it is common practice for chat addons. Keep the wrapper minimal, never call protected functions from it, install it only when needed (above), and offer a switch to turn the chat filter off entirely |
+| Taint from the chat-window wrapper | Replacing `AddMessage` on Blizzard chat windows does taint every call through it; that is harmless because chat windows are not protected, and it is common practice for chat addons. Keep the wrapper minimal, never call protected functions from it, install it only when needed (above) |
 | Secure frames | Never touch secure or protected frames: action buttons, unit frames, nameplates, the `SecureHandler` templates |
 | Pop-ups | Never hook `StaticPopup_Show`, never hide `StaticPopup1`–`4` (Blizzard uses them for confirmations such as binding an item). If a future target shows its nag through its own `StaticPopupDialogs` entry, quiet the code that calls it (`method`), not the pop-up |
 | Combat | Applying rules is plain table changes, allowed in combat, so no rule waits for combat to end; nothing calls a protected function |
@@ -200,7 +200,6 @@ Saved in the addon's own saved variables, per account.
 |---|---|
 | Master switch | On |
 | One switch per target | On for every tested "update available" rule; off for untested ones |
-| Use the chat-window filter | On (turning it off leaves DBM, BigWigs and Nova World Buffs nags showing) |
 | Keep the log between sessions | Off; the log holds the last 50 lines in memory |
 
 ## Targets so far
@@ -335,6 +334,7 @@ Where the build differs from or adds to the design above:
 * **Language test, offline.** `dev/export_fixtures.py` exports about 250,000 messages: every string each text-rule target defines, in every language it ships. `tests/run.lua` loads NagBlocker's own files under Lua 5.1 with stand-ins for the game, and checks for each rule and language that every nag is hidden and no other message is. It also checks the engine (function and table-entry replacement, flags, printer wrapping, the chat filter's player-link, non-text and error paths, re-wrapping). A deliberately loosened DBM rule fails it on the German, English, French and Russian collisions, so the test catches the problem the review found.
 * **Flags preferred where they exist.** Several targets keep an in-memory "already warned" field: Spy, DandersFrames (`VersionCheck.hasNagged`), Guild Roster Manager (`GRM_G.VersionChecked`), Hunter's Field Guide (`updateNoticed`), RestedXP Guides (`comms.state.updateFound`). Setting it is language-independent and leaves the target's version sending alone.
 * **Chattynator.** It learns which addon printed a line from the call stack of its post-hook on `DEFAULT_CHAT_FRAME:AddMessage`; a wrapper outside that hook would make every addon line look as if NagBlocker printed it. With Chattynator loaded, NagBlocker adds a filter to each of its windows and tabs through `Chattynator.API.AddFilter` and does not wrap chat windows.
+* **Settings page:** one alphabetical list of addons, each ticked or not by default, and a master switch; no chat-filter switch (the filter runs only while a rule that needs it is ticked).
 * **Settings apply after `/reload`.** A replaced function cannot always be put back safely while its addon runs, so switches take effect on the next load.
 * **Excluded after reading the code:** Olympus (its "new version" message says Olympus is off until you accept it, a "stopped working" message), Decursive (mixes new-version and expired-test-version notices), RCLootCouncil (an outdated version can break voting), Polestar (a party member's guides may differ), ForeverForge (its chat notice is off by default), All The Things (not yet reviewed), HandyNotes Map Notes (its version check is not loaded in Forever), and the Mount Route Planner reply to `/mrp update` (the player asked for it).
 * **In-game test addon:** `tests/NagBlocker_Test/`, `/nbtest`, for the five tested targets, including "must stay visible" cases (Questie's incompatible-version error, DBM's known-bug warning, a player's line quoting a nag).

@@ -9,7 +9,7 @@ NB.status = {}      -- id -> { state = "active" | "waiting" | "does not fit" | "
 NB.log = {}         -- newest last, at most LOG_MAX entries, this session only
 local LOG_MAX = 50
 
-local defaults = { enabled = true, chatFilter = true, rules = {} }
+local defaults = { enabled = true, rules = {} }
 
 ---------------------------------------------------------------------------
 -- Rules
@@ -316,7 +316,7 @@ SlashCmdList.NAGBLOCKER = function(arg)
     elseif arg == "options" or arg == "config" then
         NB:OpenOptions()
     else
-        say("rules for your installed addons (/nagblocker log shows hidden lines, /nagblocker options opens settings):")
+        say("rules for your loaded addons (/nagblocker log shows hidden lines, /nagblocker options opens settings):")
         local shown = 0
         for _, rule in ipairs(NB.rules) do
             local st = NB.status[rule.id]

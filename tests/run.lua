@@ -26,7 +26,7 @@ NUM_CHAT_WINDOWS = 0
 local printed = {}
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) printed[#printed + 1] = m end }
 LibStub = setmetatable({ libs = {} }, { __call = function(self, name) return self.libs[name] end })
-NagBlockerDB = { enabled = true, chatFilter = true, rules = {} }
+NagBlockerDB = { enabled = true, rules = {} }
 
 local NB = {}
 for _, file in ipairs({ "Core.lua", "Texts.lua", "Rules.lua", "Chat.lua" }) do

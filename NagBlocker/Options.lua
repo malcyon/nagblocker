@@ -41,24 +41,14 @@ local function build()
     if built then return end
     built = true
     text("NagBlocker", "GameFontNormalLarge")
-    text("Hides other addons' \"a newer version is available\" messages. It never hides messages saying an addon has stopped working. Changes take effect after /reload.")
-    check("Turn NagBlocker on", function() return NagBlockerDB.enabled end, function(v) NagBlockerDB.enabled = v end)
-    check("Use the chat-window filter (needed for some addons, marked chat below)",
-        function() return NagBlockerDB.chatFilter end, function(v) NagBlockerDB.chatFilter = v end)
+    text("Hides addons' update notices. Changes take effect after /reload.")
+    check("Enabled", function() return NagBlockerDB.enabled end, function(v) NagBlockerDB.enabled = v end)
     y = y - 6
-    text("Tested: on by default", "GameFontNormal")
-    for _, rule in ipairs(NB.rules) do
-        if rule.tested then
-            check(rule.name, function() return NB:IsOn(rule) end, function(v) NagBlockerDB.rules[rule.id] = v end)
-        end
-    end
-    y = y - 6
-    text("Untested: off by default. They are written from each addon's code but not yet tried in game; please report whether they work.", "GameFontNormal")
-    for _, rule in ipairs(NB.rules) do
-        if not rule.tested then
-            local label = rule.name .. (rule.kind == "chat" and " |cff999999(chat)|r" or "")
-            check(label, function() return NB:IsOn(rule) end, function(v) NagBlockerDB.rules[rule.id] = v end)
-        end
+    local sorted = {}
+    for _, rule in ipairs(NB.rules) do sorted[#sorted + 1] = rule end
+    table.sort(sorted, function(a, b) return a.name:lower() < b.name:lower() end)
+    for _, rule in ipairs(sorted) do
+        check(rule.name, function() return NB:IsOn(rule) end, function(v) NagBlockerDB.rules[rule.id] = v end)
     end
     content:SetHeight(-y + 20)
 end
