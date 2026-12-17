@@ -149,6 +149,7 @@ function NB:Record(rule, line)
     st.hidden = st.hidden + 1
     self.log[#self.log + 1] = { time = date("%H:%M:%S"), id = rule.id, text = line }
     if #self.log > LOG_MAX then table.remove(self.log, 1) end
+    if self.OnRecord then pcall(self.OnRecord) end
 end
 
 ---------------------------------------------------------------------------
@@ -301,6 +302,28 @@ end)
 -- Slash command
 ---------------------------------------------------------------------------
 
+-- Report lines, shared by the slash command and the Status tab.
+function NB:StatusLines()
+    local out = {}
+    for _, rule in ipairs(self.rules) do
+        local st = self.status[rule.id]
+        if st.state ~= "waiting" then
+            out[#out + 1] = ("%s: %s, %d hidden%s"):format(rule.name, st.state, st.hidden,
+                st.note and (" (" .. st.note .. ")") or "")
+        end
+    end
+    return out
+end
+
+function NB:LogLines()
+    local out = {}
+    for i = #self.log, 1, -1 do
+        local e = self.log[i]
+        out[#out + 1] = ("%s %s: %s"):format(e.time, self.byId[e.id].name, e.text)
+    end
+    return out
+end
+
 local function say(msg) DEFAULT_CHAT_FRAME:AddMessage("|cff88ccffNagBlocker|r " .. msg) end
 NB.Say = say
 
@@ -308,22 +331,13 @@ SLASH_NAGBLOCKER1 = "/nagblocker"
 SlashCmdList.NAGBLOCKER = function(arg)
     arg = (arg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     if arg == "log" then
-        if #NB.log == 0 then say("nothing hidden this session.") return end
-        for i = #NB.log, 1, -1 do
-            local e = NB.log[i]
-            say(("%s %s: %s"):format(e.time, NB.byId[e.id].name, e.text))
-        end
+        local lines = NB:LogLines()
+        if #lines == 0 then say("nothing hidden this session.") end
+        for _, l in ipairs(lines) do say(l) end
     elseif arg == "status" then
-        local shown = 0
-        for _, rule in ipairs(NB.rules) do
-            local st = NB.status[rule.id]
-            if st.state ~= "waiting" then
-                shown = shown + 1
-                say(("%s: %s, %d hidden%s"):format(rule.name, st.state, st.hidden,
-                    st.note and (" (" .. st.note .. ")") or ""))
-            end
-        end
-        if shown == 0 then say("none of the addons it knows are loaded.") end
+        local lines = NB:StatusLines()
+        if #lines == 0 then say("none of the addons it knows are loaded.") end
+        for _, l in ipairs(lines) do say(l) end
     else
         NB:OpenOptions()
     end
