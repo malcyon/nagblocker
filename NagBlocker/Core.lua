@@ -25,8 +25,9 @@ end
 function NB:IsOn(rule)
     local db = NagBlockerDB
     if not db then return false end
-    local choice = db.rules[rule.id]
-    if choice == nil then return rule.tested == true end
+    local owner = rule.sharesSwitch and self.byId[rule.sharesSwitch] or rule
+    local choice = db.rules[owner.id]
+    if choice == nil then return owner.tested == true end
     return choice
 end
 
@@ -322,10 +323,11 @@ end)
 
 -- Report lines, shared by the slash command and the Status tab.
 function NB:StatusLines()
-    local out = {}
+    local out, named = {}, {}
     for _, rule in ipairs(self.rules) do
         local st = self.status[rule.id]
-        if st.state ~= "waiting" and st.state ~= "off" then   -- only ticked rules whose addon is loaded
+        if st.state ~= "waiting" and st.state ~= "off" and not named[rule.name] then   -- ticked and loaded
+            named[rule.name] = true
             -- Rules that only set the target's "already warned" switch never see a notice, so
             -- they show no count rather than a misleading 0.
             local count = rule.uncounted and "" or (", %d hidden"):format(st.hidden)

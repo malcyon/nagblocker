@@ -160,7 +160,7 @@ NB:Rule {
 }
 
 NB:Rule {
-    id = "versioncheck-lib", name = "VersionCheck-1.0 (in Guild Roster, Recount and others)", kind = "method",
+    id = "versioncheck-lib", name = "VersionCheck-1.0", kind = "method",
     present = function() return LibStub and LibStub("VersionCheck-1.0", true) ~= nil end,
     -- A shared library: shows an update pop-up for whichever addon bundles it.
     methods = { { path = { "lib:VersionCheck-1.0", "ShowUpdatePopup" }, counts = true } },
@@ -187,7 +187,7 @@ NB:Rule {
 }
 
 NB:Rule {
-    id = "atlasloot-label", name = "AtlasLoot (title bar label)", addon = { "AtlasLootClassic", "AtlasLootContinued" },
+    id = "atlasloot-label", name = "AtlasLoot", addon = { "AtlasLootClassic", "AtlasLootContinued" },
     kind = "method",
     -- The "New version available!" label in AtlasLoot's own window. The name differs between
     -- AtlasLoot Classic (sic) and AtlasLoot Continued.
@@ -202,7 +202,8 @@ NB:Rule {
 ---------------------------------------------------------------------------
 
 NB:Rule {
-    id = "atlasloot-chat", name = "AtlasLoot Continued (chat)", addon = "AtlasLootContinued",
+    id = "atlasloot-chat", name = "AtlasLoot", addon = "AtlasLootContinued",
+    sharesSwitch = "atlasloot-label",   -- one AtlasLoot checkbox covers its label and its chat line
     kind = "printer", printer = { "AtlasLoot", "Print" }, isMethod = true,
     texts = function()
         local L = AtlasLoot and AtlasLoot.Locales
@@ -228,7 +229,7 @@ NB:Rule {
 }
 
 NB:Rule {
-    id = "deathnotificationlib", name = "DeathNotificationLib (in Deathlog and others)", kind = "chat", prefix = ".-",
+    id = "deathnotificationlib", name = "DeathNotificationLib", kind = "chat", prefix = ".-",
     present = function() return _G.DeathNotificationLib ~= nil end,
     texts = literal("[%s] A newer version (v%s) is available — you are running v%s. Please update!"),
 }

@@ -81,7 +81,9 @@ local function buildConfig()
     intro:SetText("Hides addons' update notices. Changes take effect after /reload.")
     y = y - intro:GetStringHeight() - 10
     local sorted = {}
-    for _, rule in ipairs(NB.rules) do sorted[#sorted + 1] = rule end
+    for _, rule in ipairs(NB.rules) do
+        if not rule.sharesSwitch then sorted[#sorted + 1] = rule end
+    end
     table.sort(sorted, function(a, b) return a.name:lower() < b.name:lower() end)
     for _, rule in ipairs(sorted) do
         check(rule.name, function() return NB:IsOn(rule) end, function(v) NagBlockerDB.rules[rule.id] = v end)

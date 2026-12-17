@@ -27,7 +27,7 @@ It reads each notice's text from the addon's own translations, so it works in ev
 
 **Untested, off by default:** written from each addon's code but not yet tried in game. Turn them on in the settings, and please report whether they work:
 
-Achievements, AtlasLoot Classic and AtlasLoot Continued, Azeroth Pilot Reloaded, BetterMaps, BigWigs, Books on Map Forever, ClassicUI Forever, DandersFrames, DaylightUI, DeathNotificationLib (in Deathlog and others), Details!, Dungeon Master, FlowUp, ForeverCompanion, Gargul, Gearscore Forever, GSE, Guild Roster Manager, HandyNotes: Rares & Treasures Forever, Hunter's Field Guide, iSealTwist, Mastercraft, Mount Route Planner, NKThreat, Nova Instance Tracker, Nova World Buffs, OneForAll, Overlord, Posty Forever, Profession Shopping List, ProfPlanner, RestedXP Guides, Spy, ThreatClassic2, VersionCheck-1.0 (in Guild Roster, Recount and others).
+Achievements, AtlasLoot (Classic and Continued), Azeroth Pilot Reloaded, BetterMaps, BigWigs, Books on Map Forever, ClassicUI Forever, DandersFrames, DaylightUI, DeathNotificationLib (in Deathlog and others), Details!, Dungeon Master, FlowUp, ForeverCompanion, Gargul, Gearscore Forever, GSE, Guild Roster Manager, HandyNotes: Rares & Treasures Forever, Hunter's Field Guide, iSealTwist, Mastercraft, Mount Route Planner, NKThreat, Nova Instance Tracker, Nova World Buffs, OneForAll, Overlord, Posty Forever, Profession Shopping List, ProfPlanner, RestedXP Guides, Spy, ThreatClassic2, VersionCheck-1.0 (in Guild Roster, Recount and others).
 
 **Not included, and why:**
 
